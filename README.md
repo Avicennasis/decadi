@@ -17,7 +17,8 @@ Click the indicator to see:
 
 - **Decimal time** — updates live while the menu is open
 - **Standard time** — 24-hour format, also live
-- **Revolutionary calendar date** — e.g. `27 Prairial CCXXXIV` (the full 12-month + Sansculottides calendar)
+- **Revolutionary calendar date** — e.g. `Quintidi 5 Prairial CCXXXIV` (the full 12-month + Sansculottides calendar)
+- **Décade day** — the name and position within the 10-day week for days 1–10 of a month, e.g. `Septidi, day 7`; `Décadi` is noted as the rest day. Sansculottides fall outside the ten-day week and show no décade day
 - **Show seconds** — toggle to compact `⑩ 7:54` mode
 - **Quit** — cleanly exits
 
@@ -38,6 +39,7 @@ The click menu also shows the current date in the [French Republican Calendar](h
 
 - 12 months of 30 days each (Vendémiaire through Fructidor)
 - 5-6 complementary days (Sansculottides) at year end
+- Days 1–10 of each month carry décade (ten-day week) names: Primidi through Décadi, with Décadi as the rest day
 - Year numbering from the Republican epoch (September 22, 1792)
 - Years displayed in Roman numerals (e.g. CCXXXIV = 234)
 - Leap years follow the Romme convention

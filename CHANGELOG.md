@@ -9,3 +9,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Initial project scaffolding.
+- Décade day names (Primidi through Décadi) in the Revolutionary calendar date display, with the décade position and a rest-day note for Décadi in the tray menu.
