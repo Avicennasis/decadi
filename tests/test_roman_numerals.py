@@ -25,8 +25,11 @@ class TestToRoman:
     def test_max_3999(self):
         assert to_roman(3999) == "MMMCMXCIX"
 
-    def test_zero_returns_empty(self):
-        assert to_roman(0) == ""
+    def test_zero_returns_decimal(self):
+        assert to_roman(0) == "0"
 
-    def test_negative_returns_empty(self):
-        assert to_roman(-5) == ""
+    def test_negative_returns_decimal(self):
+        assert to_roman(-5) == "-5"
+
+    def test_4000_returns_decimal(self):
+        assert to_roman(4000) == "4000"
