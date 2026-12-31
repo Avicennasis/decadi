@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Décadi — French Revolutionary decimal time indicator for the GNOME system tray."""
 
-from datetime import date, datetime
+from collections import namedtuple
+from datetime import date, datetime, timedelta
+import bisect
 import os
 import signal
 import sys
@@ -70,30 +72,86 @@ def is_republican_leap_year(year):
     return year % 400 == 0
 
 
-def republican_date(today):
-    """Convert a Gregorian date to a Republican calendar date string."""
+REPUBLICAN_CYCLE_YEARS = 400
+REPUBLICAN_CYCLE_DAYS = sum(
+    366 if is_republican_leap_year(year) else 365
+    for year in range(1, REPUBLICAN_CYCLE_YEARS + 1)
+)
+
+# Cumulative day offsets of each year start inside one 400-year cycle. The
+# leap-year pattern repeats every 400 years, so any date can be reduced to a
+# cycle plus an offset and looked up with a binary search.
+_YEAR_STARTS = []
+_offset = 0
+for _year in range(1, REPUBLICAN_CYCLE_YEARS + 1):
+    _YEAR_STARTS.append(_offset)
+    _offset += 366 if is_republican_leap_year(_year) else 365
+del _year, _offset
+
+
+RepublicanDate = namedtuple(
+    "RepublicanDate", "year month day day_in_year complementary_day"
+)
+
+
+def republican_components(today):
+    """Convert a Gregorian date to structured Republican date components.
+
+    Returns a :class:`RepublicanDate` with 1-indexed fields: ``year``,
+    ``month`` (1-12), ``day`` (1-30) and ``day_in_year`` (1-365/366). For the
+    complementary days (sansculottides) ``month`` and ``day`` are ``None`` and
+    ``complementary_day`` holds the 1-based position (1-6). Returns ``None``
+    for dates before the Republican epoch.
+    """
     if today < REPUBLICAN_EPOCH:
-        return "(pre-epoch)"
+        return None
 
     delta_days = (today - REPUBLICAN_EPOCH).days
-
-    year = 1
-    while True:
-        days_in_year = 366 if is_republican_leap_year(year) else 365
-        if delta_days < days_in_year:
-            break
-        delta_days -= days_in_year
-        year += 1
-
-    day_of_year = delta_days  # 0-indexed
+    cycles, offset = divmod(delta_days, REPUBLICAN_CYCLE_DAYS)
+    index = bisect.bisect_right(_YEAR_STARTS, offset) - 1
+    year = 1 + cycles * REPUBLICAN_CYCLE_YEARS + index
+    day_of_year = offset - _YEAR_STARTS[index]  # 0-indexed
 
     if day_of_year < 360:
-        month_index = day_of_year // 30
-        day_of_month = (day_of_year % 30) + 1
-        return f"{day_of_month} {REPUBLICAN_MONTHS[month_index]} {to_roman(year)}"
+        return RepublicanDate(
+            year=year,
+            month=day_of_year // 30 + 1,
+            day=day_of_year % 30 + 1,
+            day_in_year=day_of_year + 1,
+            complementary_day=None,
+        )
 
-    sansculottide_index = day_of_year - 360
-    return f"{SANSCULOTTIDES[sansculottide_index]} {to_roman(year)}"
+    return RepublicanDate(
+        year=year,
+        month=None,
+        day=None,
+        day_in_year=day_of_year + 1,
+        complementary_day=day_of_year - 360 + 1,
+    )
+
+
+def gregorian_from_republican(components):
+    """Convert Republican date components back to a Gregorian date."""
+    if components is None:
+        return None
+
+    cycles, year_index = divmod(components.year - 1, REPUBLICAN_CYCLE_YEARS)
+    days = cycles * REPUBLICAN_CYCLE_DAYS + _YEAR_STARTS[year_index]
+    return REPUBLICAN_EPOCH + timedelta(days=days + components.day_in_year - 1)
+
+
+def republican_date(today):
+    """Convert a Gregorian date to a Republican calendar date string."""
+    components = republican_components(today)
+    if components is None:
+        return "(pre-epoch)"
+
+    if components.month is not None:
+        month_name = REPUBLICAN_MONTHS[components.month - 1]
+        return f"{components.day} {month_name} {to_roman(components.year)}"
+
+    sansculottide = SANSCULOTTIDES[components.complementary_day - 1]
+    return f"{sansculottide} {to_roman(components.year)}"
 
 
 SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
