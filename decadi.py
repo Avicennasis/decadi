@@ -60,6 +60,22 @@ SANSCULOTTIDES = [
     "Jour de la Révolution",
 ]
 
+DÉCADE_NAMES = [
+    "Primidi", "Duodi", "Tridi", "Quartidi", "Quintidi",
+    "Sextidi", "Septidi", "Octidi", "Nonidi", "Décadi",
+]
+
+
+def décade_name(day_of_month):
+    """Return the décade day name (Primidi–Décadi) for a day of the month.
+
+    Only days 1–10 carry a décade name; days 11–30 fall outside the named
+    part of the ten-day week and return an empty string.
+    """
+    if 1 <= day_of_month <= 10:
+        return DÉCADE_NAMES[day_of_month - 1]
+    return ""
+
 
 def is_republican_leap_year(year):
     """Check if a Republican year is a leap year using the Romme convention."""
@@ -70,10 +86,10 @@ def is_republican_leap_year(year):
     return year % 400 == 0
 
 
-def republican_date(today):
-    """Convert a Gregorian date to a Republican calendar date string."""
+def _republican_year_and_day_of_year(today):
+    """Return (year, day_of_year) with day_of_year 0-indexed, or None if pre-epoch."""
     if today < REPUBLICAN_EPOCH:
-        return "(pre-epoch)"
+        return None
 
     delta_days = (today - REPUBLICAN_EPOCH).days
 
@@ -85,15 +101,51 @@ def republican_date(today):
         delta_days -= days_in_year
         year += 1
 
-    day_of_year = delta_days  # 0-indexed
+    return year, delta_days
+
+
+def republican_date(today):
+    """Convert a Gregorian date to a Republican calendar date string."""
+    components = _republican_year_and_day_of_year(today)
+    if components is None:
+        return "(pre-epoch)"
+
+    year, day_of_year = components
 
     if day_of_year < 360:
         month_index = day_of_year // 30
         day_of_month = (day_of_year % 30) + 1
-        return f"{day_of_month} {REPUBLICAN_MONTHS[month_index]} {to_roman(year)}"
+        name = décade_name(day_of_month)
+        prefix = f"{name} " if name else ""
+        return f"{prefix}{day_of_month} {REPUBLICAN_MONTHS[month_index]} {to_roman(year)}"
 
     sansculottide_index = day_of_year - 360
     return f"{SANSCULOTTIDES[sansculottide_index]} {to_roman(year)}"
+
+
+def décade_menu_line(today):
+    """Return the décade day info line for the tray menu, or '' if none applies.
+
+    Days 1–10 of a Republican month show the décade name and position within
+    the ten-day week (e.g. 'Quintidi, day 5'); Décadi (day 10) is noted as
+    the rest day. Days 11–30 and the Sansculottides fall outside the named
+    ten-day week and return an empty string.
+    """
+    components = _republican_year_and_day_of_year(today)
+    if components is None:
+        return ""
+
+    _, day_of_year = components
+    if day_of_year >= 360:
+        return ""  # Sansculottides are outside the ten-day week
+
+    day_of_month = (day_of_year % 30) + 1
+    name = décade_name(day_of_month)
+    if not name:
+        return ""
+    if day_of_month == 10:
+        return f"{name}, day {day_of_month} — rest day"
+    return f"{name}, day {day_of_month}"
 
 
 SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
@@ -106,6 +158,7 @@ class DecadiIndicator:
     def __init__(self, AyatanaAppIndicator3, GLib, Gtk):
         self.show_seconds = True
         self._cached_date_str = ""
+        self._cached_decade_str = ""
         self._cached_date_key = None
         self._GLib = GLib
         self._Gtk = Gtk
@@ -138,6 +191,10 @@ class DecadiIndicator:
         self.menu_revdate = Gtk.MenuItem(label="")
         self.menu_revdate.set_sensitive(False)
         menu.append(self.menu_revdate)
+
+        self.menu_decade = Gtk.MenuItem(label="")
+        self.menu_decade.set_sensitive(False)
+        menu.append(self.menu_decade)
 
         menu.append(Gtk.SeparatorMenuItem())
 
@@ -191,7 +248,10 @@ class DecadiIndicator:
         if today != self._cached_date_key:
             self._cached_date_key = today
             self._cached_date_str = republican_date(today)
+            self._cached_decade_str = décade_menu_line(today)
         self.menu_revdate.set_label(self._cached_date_str)
+        self.menu_decade.set_label(self._cached_decade_str)
+        self.menu_decade.set_visible(bool(self._cached_decade_str))
 
 
 def main():
