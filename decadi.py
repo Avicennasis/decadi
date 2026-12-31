@@ -27,9 +27,13 @@ def format_decimal_time(dec_h, dec_m, dec_s, show_seconds=True):
 
 
 def to_roman(num):
-    """Convert integer to Roman numeral string. Returns '' for values <= 0."""
-    if num <= 0:
-        return ""
+    """Convert integer to Roman numeral string.
+
+    Values outside the conventional Roman numeral range (<= 0 or > 3999)
+    fall back to plain decimal digits.
+    """
+    if num <= 0 or num > 3999:
+        return str(num)
     result = []
     for value, numeral in (
         (1000, "M"), (900, "CM"), (500, "D"), (400, "CD"),
