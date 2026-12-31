@@ -60,6 +60,13 @@ SANSCULOTTIDES = [
     "Jour de la Révolution",
 ]
 
+# The décade: the 10-day week of the Republican calendar. Day 0 of the
+# calendar (the epoch) is a Primidi, and the cycle repeats every 10 days.
+DECADE_DAYS = [
+    "Primidi", "Duodi", "Tridi", "Quartidi", "Quintidi",
+    "Sextidi", "Septidi", "Octidi", "Nonidi", "Décadi",
+]
+
 
 def is_republican_leap_year(year):
     """Check if a Republican year is a leap year using the Romme convention."""
@@ -70,12 +77,23 @@ def is_republican_leap_year(year):
     return year % 400 == 0
 
 
+def decade_day(days_since_epoch):
+    """Return the décade (10-day week) day name for days since the epoch.
+
+    The Republican calendar's 10-day week is indexed by the number of days
+    elapsed since the epoch: day 0 is a Primidi and the cycle repeats every
+    10 days.
+    """
+    return DECADE_DAYS[days_since_epoch % 10]
+
+
 def republican_date(today):
     """Convert a Gregorian date to a Republican calendar date string."""
     if today < REPUBLICAN_EPOCH:
         return "(pre-epoch)"
 
-    delta_days = (today - REPUBLICAN_EPOCH).days
+    days_since_epoch = (today - REPUBLICAN_EPOCH).days
+    delta_days = days_since_epoch
 
     year = 1
     while True:
@@ -90,7 +108,8 @@ def republican_date(today):
     if day_of_year < 360:
         month_index = day_of_year // 30
         day_of_month = (day_of_year % 30) + 1
-        return f"{day_of_month} {REPUBLICAN_MONTHS[month_index]} {to_roman(year)}"
+        decade = decade_day(days_since_epoch)
+        return f"{decade} {day_of_month} {REPUBLICAN_MONTHS[month_index]} {to_roman(year)}"
 
     sansculottide_index = day_of_year - 360
     return f"{SANSCULOTTIDES[sansculottide_index]} {to_roman(year)}"
